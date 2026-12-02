@@ -1,12 +1,11 @@
-import { Router } from 'express'
-import userController from './controller'
-import {validateBody} from '../../middlewares/validate'
-import { createUserV2Schema } from './validation'
+import { Router } from 'express';
+import userController from './controller';
+import { validateBody } from '../../middlewares/validate';
+import { createUserV2Schema } from './validation';
 
-const router = Router()
+const router = Router();
 
 // define routes
-router.route('/')
-.post(validateBody(createUserV2Schema) ,userController.createV2)
+router.route('/').post(validateBody(createUserV2Schema), userController.createV2);
 
-export default router
+export default router;

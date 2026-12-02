@@ -1,5 +1,5 @@
-import mongoose, { Schema } from 'mongoose'
-import UserInterface from './interface'
+import mongoose, { Schema } from 'mongoose';
+import UserInterface from './interface';
 
 // Define the User Schema
 const UserSchema = new Schema({
@@ -7,9 +7,9 @@ const UserSchema = new Schema({
     type: String,
     required: true,
   },
-})
+});
 
 // Create the User model
-const User = mongoose.model<UserInterface>('User', UserSchema)
+const User = mongoose.model<UserInterface>('User', UserSchema);
 
-export default User
+export default User;
