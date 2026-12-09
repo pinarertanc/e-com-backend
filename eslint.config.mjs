@@ -1,7 +1,7 @@
-import js from '@eslint/js'
-import tseslint from 'typescript-eslint'
-import prettierRecommended from 'eslint-plugin-prettier/recommended'
-import globals from 'globals'
+import js from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import prettierRecommended from 'eslint-plugin-prettier/recommended';
+import globals from 'globals';
 
 export default tseslint.config(
   { ignores: ['node_modules', 'dist', 'coverage', 'bin'] },
@@ -16,4 +16,4 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': 'error',
     },
   },
-)
+);

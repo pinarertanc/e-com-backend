@@ -1,11 +1,8 @@
-import { Router } from 'express'
+import { Router } from 'express';
+import { ordersRouter } from '../resources/orders/routes';
 
-const router: Router = Router()
+const router: Router = Router();
 
-// import routes
-import userRouterV1 from '../resources/users/routes'
-import userRouterV2 from '../resources/users/routes'
-// Higher level routes definition
-router.use('/v1/users', userRouterV1)
-router.use('/v2/users', userRouterV2)
-export default router
+router.use('/orders', ordersRouter);
+
+export default router;
