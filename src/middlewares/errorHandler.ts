@@ -5,6 +5,7 @@ import logger from '../common/logger';
 type HttpError = Error & { status?: number; expose?: boolean };
 
 // Express recognises error handlers by their 4 arguments, so `next` must stay
+// src/middlewares/errorHandler.ts içinde en üste ekle:
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const errorHandler = (err: HttpError, req: Request, res: Response, next: NextFunction) => {
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : 500;

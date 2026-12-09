@@ -5,6 +5,7 @@ import compression from 'compression';
 import routes from './common/routes';
 import unknownEndpoint from './middlewares/unknownEndpoint';
 import errorHandler from './middlewares/errorHandler';
+import { receiveUpdates } from './resources/webhooks/controller';
 
 const app: Application = express();
 const REQUEST_LIMIT = process.env.REQUEST_LIMIT || '100kb';
@@ -14,6 +15,9 @@ app.disable('x-powered-by');
 app.use(cors());
 app.use(helmet());
 app.use(compression());
+
+app.post('/v1/stripe/webhook', express.raw({ type: 'application/json' }), receiveUpdates);
+
 app.use(express.urlencoded({ extended: true, limit: REQUEST_LIMIT }));
 app.use(express.json({ limit: REQUEST_LIMIT }));
 
@@ -24,7 +28,7 @@ app.get('/', (req: Request, res: Response) => {
   });
 });
 
-app.use('/', routes);
+app.use('/v1', routes);
 
 // Handle unknown endpoints
 app.use(unknownEndpoint);
