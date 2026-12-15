@@ -1,0 +1,161 @@
+// use prisma-8
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Currency {
+  EUR
+  GBP
+  USD
+  TRY
+}
+
+enum Category {
+  STROLLERS_AND_CARRIERS
+  CLOTHING_AND_SHOES
+  NURSERY_AND_FURNITURE
+  FEEDING_AND_CARE
+  TOYS_AND_BOOKS
+  MATERNITY_AND_MOM
+  OTHER
+}
+
+enum ProductCondition {
+  NEW
+  LIKE_NEW
+  USED
+}
+
+enum AgeGroup {
+  NEWBORN
+  BABY_3_12M
+  TODDLER_1_3Y
+  KIDS_3_6Y
+  KIDS_6_12Y
+  MATERNITY
+}
+
+enum OrderStatus {
+  PENDING      // Sipariş/oturum oluşturuldu, ödeme bekleniyor
+  PAID             // Ödeme başarıyla tamamlandı (checkout.session.completed)
+  EXPIRED        // Ödeme süresi doldu (checkout.session.expired)
+  CANCELLED  // Kullanıcı veya sistem tarafından iptal edildi
+  REFUNDED     // Ücret iadesi yapıldı (charge.refunded)
+}
+
+enum ShippingStatus {
+  NOT_SHIPPED         // Henüz kargolanmadı (hazırlanıyor)
+  SHIPPED             // Kargoya verildi
+  DELIVERED           // Teslim edildi
+}
+
+type Adress {
+  line1     String
+  city      String
+  postalCode  String
+  country   String
+
+}
+
+
+model Product {
+  id          ObjectId         @id @map("_id")
+  name        String           
+  description String
+  category    Category
+  condition   ProductCondition
+  priceCents  Int32
+  currency    Currency
+  stock       Int32
+  ageGroup    AgeGroup?
+  imageUrls   String[]
+  isActive    Bool
+
+  sellerId    String
+  seller      User             @relation("UserProducts", fields: [sellerId], references: [id])
+
+  cartItems   CartItem[]       @relation("ProductCartItems")
+
+  stripePriceId     String
+  stripeProductId   String
+
+  createdAt   Date
+  updatedAt   Date
+
+  orderItems       OrderItem[]
+
+  @@map("products")
+}
+
+model CartItem {
+  id        ObjectId     @id  @map("_id") 
+
+  userId    String
+  user      User      @relation("UserCartItems", fields: [userId], references: [id])
+ 
+  productId ObjectId
+  product   Product    @relation("ProductCartItems", fields: [productId], references: [id])
+
+  quantity  Int32     
+  createdAt Date     
+  updatedAt Date    
+
+  @@unique([userId, productId])
+  @@map("cart_items")
+
+}
+
+model User {
+  id                ObjectId  @id @map("_id")
+  email             String    @unique
+  password          String
+  firstName         String?
+  lastName          String?
+  phone             String?
+  profilePictureUrl String?
+  role              Role
+  city              String?
+  district          String?
+  auth0_id          String   @unique
+
+  products          Product[] @relation("UserProducts")
+  cartItem          CartItem[] @relation("UserCartItems")
+
+  createdAt         Date
+  updatedAt         Date
+
+  orders            Order[]
+
+  @@map("users")
+}
+
+model Order{
+  id                ObjectId  @id @map("_id")
+  createdAt         Date
+  updatedAt         Date
+  userId            String
+  user              User     @relation(fields: [userId], references: [id])
+  status            OrderStatus
+  shippingStatus    ShippingStatus
+  adress            Adress
+
+  orderItems       OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id                ObjectId  @id @map("_id")
+  createdAt         Date
+  updatedAt         Date
+  priceCents        Int32
+  currency          Currency
+  quantity          Int32
+  productId         ObjectId
+  product           Product    @relation(fields: [productId], references: [id])
+  orderId           ObjectId 
+  order             Order    @relation(fields: [orderId], references: [id])
+
+  @@map("order_items")
+}
