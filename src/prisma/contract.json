@@ -291,14 +291,21 @@
           },
           "Order": {
             "fields": {
-              "adress": {
+              "address": {
                 "nullable": false,
                 "type": {
                   "entityKind": "valueObject",
-                  "entityName": "Adress",
+                  "entityName": "Address",
                   "kind": "valueObject",
                   "namespaceId": "__unbound__",
                   "plane": "storage"
+                }
+              },
+              "checkoutSessionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "mongo/string@1",
+                  "kind": "scalar"
                 }
               },
               "createdAt": {
@@ -392,8 +399,11 @@
             "storage": {
               "collection": "orders",
               "fields": {
-                "adress": {
-                  "field": "adress"
+                "address": {
+                  "field": "address"
+                },
+                "checkoutSessionId": {
+                  "field": "checkoutSessionId"
                 },
                 "createdAt": {
                   "field": "createdAt"
@@ -805,17 +815,17 @@
                   "kind": "scalar"
                 }
               },
+              "country": {
+                "nullable": true,
+                "type": {
+                  "codecId": "mongo/string@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
                   "codecId": "mongo/date-string@1",
-                  "kind": "scalar"
-                }
-              },
-              "district": {
-                "nullable": true,
-                "type": {
-                  "codecId": "mongo/string@1",
                   "kind": "scalar"
                 }
               },
@@ -847,6 +857,13 @@
                   "kind": "scalar"
                 }
               },
+              "line1": {
+                "nullable": true,
+                "type": {
+                  "codecId": "mongo/string@1",
+                  "kind": "scalar"
+                }
+              },
               "password": {
                 "nullable": false,
                 "type": {
@@ -855,6 +872,13 @@
                 }
               },
               "phone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "mongo/string@1",
+                  "kind": "scalar"
+                }
+              },
+              "postalCode": {
                 "nullable": true,
                 "type": {
                   "codecId": "mongo/string@1",
@@ -945,11 +969,11 @@
                 "city": {
                   "field": "city"
                 },
+                "country": {
+                  "field": "country"
+                },
                 "createdAt": {
                   "field": "createdAt"
-                },
-                "district": {
-                  "field": "district"
                 },
                 "email": {
                   "field": "email"
@@ -963,11 +987,17 @@
                 "lastName": {
                   "field": "lastName"
                 },
+                "line1": {
+                  "field": "line1"
+                },
                 "password": {
                   "field": "password"
                 },
                 "phone": {
                   "field": "phone"
+                },
+                "postalCode": {
+                  "field": "postalCode"
                 },
                 "profilePictureUrl": {
                   "field": "profilePictureUrl"
@@ -1102,6 +1132,19 @@
               }
             },
             "orders": {
+              "indexes": [
+                {
+                  "keys": [
+                    {
+                      "direction": 1,
+                      "field": "checkoutSessionId"
+                    }
+                  ],
+                  "kind": "mongo-index",
+                  "name": "checkoutSessionId_1",
+                  "unique": true
+                }
+              ],
               "kind": "mongo-collection",
               "validator": {
                 "jsonSchema": {
@@ -1111,7 +1154,7 @@
                     "_id": {
                       "bsonType": "objectId"
                     },
-                    "adress": {
+                    "address": {
                       "additionalProperties": false,
                       "bsonType": "object",
                       "properties": {
@@ -1134,6 +1177,9 @@
                         "line1",
                         "postalCode"
                       ]
+                    },
+                    "checkoutSessionId": {
+                      "bsonType": "string"
                     },
                     "createdAt": {
                       "bsonType": "date"
@@ -1165,7 +1211,8 @@
                   },
                   "required": [
                     "_id",
-                    "adress",
+                    "address",
+                    "checkoutSessionId",
                     "createdAt",
                     "shippingStatus",
                     "status",
@@ -1335,14 +1382,14 @@
                         "string"
                       ]
                     },
-                    "createdAt": {
-                      "bsonType": "date"
-                    },
-                    "district": {
+                    "country": {
                       "bsonType": [
                         "null",
                         "string"
                       ]
+                    },
+                    "createdAt": {
+                      "bsonType": "date"
                     },
                     "email": {
                       "bsonType": "string"
@@ -1359,10 +1406,22 @@
                         "string"
                       ]
                     },
+                    "line1": {
+                      "bsonType": [
+                        "null",
+                        "string"
+                      ]
+                    },
                     "password": {
                       "bsonType": "string"
                     },
                     "phone": {
+                      "bsonType": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "postalCode": {
                       "bsonType": [
                         "null",
                         "string"
@@ -1402,7 +1461,7 @@
             }
           },
           "valueObject": {
-            "Adress": {
+            "Address": {
               "fields": {
                 "city": {
                   "nullable": false,
@@ -1507,7 +1566,7 @@
         "kind": "mongo-database"
       }
     },
-    "storageHash": "7d25022faa5500b59109a2b62d2850ed880b997c45d5c90a0731e53e1e122151"
+    "storageHash": "919bcae1d408f07994dde54193ccbab461ef4b1e8b181d8f0461d7c2fbcbfb46"
   },
   "requiredCapabilities": [],
   "extensions": {},

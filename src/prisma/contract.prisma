@@ -50,7 +50,7 @@ enum ShippingStatus {
   DELIVERED           // Teslim edildi
 }
 
-type Adress {
+type Address {
   line1     String
   city      String
   postalCode  String
@@ -107,8 +107,8 @@ model CartItem {
 }
 
 model User {
-  id                ObjectId  @id @map("_id")
-  email             String    @unique
+  id                ObjectId   @id @map("_id")
+  email             String     @unique
   password          String
   firstName         String?
   lastName          String?
@@ -116,10 +116,12 @@ model User {
   profilePictureUrl String?
   role              Role
   city              String?
-  district          String?
-  auth0_id          String   @unique
+  line1             String?
+  postalCode        String?
+  country           String?
+  auth0_id          String     @unique
 
-  products          Product[] @relation("UserProducts")
+  products          Product[]  @relation("UserProducts")
   cartItem          CartItem[] @relation("UserCartItems")
 
   createdAt         Date
@@ -134,11 +136,12 @@ model Order{
   id                ObjectId  @id @map("_id")
   createdAt         Date
   updatedAt         Date
+  checkoutSessionId String @unique
   userId            String
   user              User     @relation(fields: [userId], references: [id])
   status            OrderStatus
   shippingStatus    ShippingStatus
-  adress            Adress
+  address            Address
 
   orderItems       OrderItem[]
 

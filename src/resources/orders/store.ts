@@ -1,87 +1,111 @@
-/**
- * In-memory order store (for classroom demo — no real database).
- *
- * Each order is created by the Stripe webhook when `checkout.session.completed`
- * is received. Orders are keyed by `checkoutSessionId` to allow upsert behavior.
- */
-
 import logger from '../../common/logger';
+
+export enum OrderStatus {
+  PENDING = 'PENDING',
+  PAID = 'PAID',
+  EXPIRED = 'EXPIRED',
+  CANCELLED = 'CANCELLED',
+  REFUNDED = 'REFUNDED',
+}
+
+export enum ShippingStatus {
+  NOT_SHIPPED = 'NOT_SHIPPED',
+  SHIPPED = 'SHIPPED',
+  DELIVERED = 'DELIVERED',
+}
+
+export interface Address {
+  line1: string;
+  city: string;
+  postalCode: string;
+  country: string;
+}
 
 export interface Order {
   id: string;
   checkoutSessionId: string;
   userId: string | null;
-  customerEmail: string | null;
-  amountTotal: number | null;
-  currency: string | null;
-  status: 'paid' | 'expired' | 'pending' | 'refunded';
+  status: OrderStatus;
   createdAt: Date;
-  paymentIntentId?: string | null;
+  updatedAt: Date;
+  address: Address;
+  shippingStatus: ShippingStatus;
 }
 
-const orders: Map<string, Order> = new Map();
+type OrderDocument = {
+  id: string;
+  checkoutSessionId: string;
+  userId: string;
+  status: string;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+  address: Address;
+  shippingStatus: string;
+};
 
-let idCounter = 1;
-
-export const createOrder = (data: Omit<Order, 'id' | 'createdAt'>): Order => {
-  const id = `order_${idCounter++}`;
-  const order: Order = {
-    ...data,
-    id,
-    createdAt: new Date(),
+function toOrder(OrderDoc: OrderDocument): Order {
+  return {
+    id: OrderDoc.id,
+    checkoutSessionId: OrderDoc.checkoutSessionId,
+    userId: OrderDoc.userId,
+    status: OrderDoc.status as OrderStatus,
+    createdAt: OrderDoc.createdAt instanceof Date ? OrderDoc.createdAt : new Date(OrderDoc.createdAt),
+    updatedAt: OrderDoc.updatedAt instanceof Date ? OrderDoc.updatedAt : new Date(OrderDoc.updatedAt),
+    address: OrderDoc.address,
+    shippingStatus: OrderDoc.shippingStatus as ShippingStatus,
   };
-  orders.set(data.checkoutSessionId, order);
-  logger.info(`Order created: ${order.id}`);
-  return order;
-};
-
-export const getOrderByCheckoutSession = (checkoutSessionId: string): Order | undefined => {
-  return orders.get(checkoutSessionId);
-};
-
-export const upsertOrder = (checkoutSessionId: string, data: Partial<Omit<Order, 'id' | 'createdAt'>>): Order => {
-  const existing = orders.get(checkoutSessionId);
-  if (existing) {
-    const updated: Order = { ...existing, ...data };
-    orders.set(checkoutSessionId, updated);
-    return updated;
-  }
-  return createOrder({
-    checkoutSessionId,
-    userId: data.userId ?? null,
-    customerEmail: data.customerEmail ?? null,
-    amountTotal: data.amountTotal ?? null,
-    currency: data.currency ?? null,
-    status: data.status ?? 'pending',
-    paymentIntentId: data.paymentIntentId,
-  });
-};
-
-export function markOrderRefunded(paymentIntentId: string): void {
-  for (const order of orders.values()) {
-    if (order.paymentIntentId === paymentIntentId) {
-      order.status = 'refunded';
-    }
-  }
 }
 
-export const getAllOrders = (): Order[] => {
-  return Array.from(orders.values());
+export type NewOrder = {
+  checkoutSessionId: string;
+  userId: string;
+  status: OrderStatus;
+  address: Address;
+  shippingStatus: ShippingStatus;
 };
 
-export const getOrderById = (id: string): Order | undefined => {
-  return Array.from(orders.values()).find((o) => o.id === id);
+export const createOrder = async (data: NewOrder): Promise<Order> => {
+  const orderDoc = await db.orm.orders.create({
+    checkoutSessionId: data.checkoutSessionId,
+    userId: data.userId,
+    status: data.status,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    address: data.address,
+    shippingStatus: 'NOT_SHIPPED',
+  });
+
+  logger.info(`Order created: ${orderDoc.id}`);
+
+  return toOrder(orderDoc);
 };
 
-export const getOrdersByUserId = (userId: string): Order[] => {
-  return Array.from(orders.values()).filter((o) => o.userId === userId);
-};
+export const updateOrder = async (checkoutSessionId: string, status: OrderStatus): Promise<Order> => {
+  const orderDoc = await db.orm.orders.where({ checkoutSessionId }).update({
+    status: status,
+    updatedAt: new Date().toISOString(),
+  });
 
-export const markOrderExpired = (checkoutSessionId: string): Order | undefined => {
-  const existing = orders.get(checkoutSessionId);
-  if (existing) {
-    existing.status = 'expired';
-    return existing;
+  if (!orderDoc) {
+    throw new Error(`No order found for checkout session ${checkoutSessionId}`);
   }
-  return undefined;
+
+  logger.info(`Order updated: ${orderDoc.id}`);
+
+  return toOrder(orderDoc);
+};
+
+export const getAllOrders = async (): Promise<Order[]> => {
+  const orderDocs = await db.orm.orders.all();
+  return orderDocs.map(toOrder);
+};
+
+export const getOrderById = async (id: string): Promise<Order | null> => {
+  const orderDoc = await db.orm.orders.where({ id }).first();
+  return orderDoc ? toOrder(orderDoc) : null;
+};
+
+export const getOrdersByUserId = async (userId: string): Promise<Order[]> => {
+  const orderDocs = await db.orm.orders.where({ userId }).all();
+  return orderDocs.map(toOrder);
 };

@@ -2,7 +2,7 @@ import Stripe from 'stripe';
 import logger from '../../common/logger';
 import { STRIPE_ENDPOINT_SECRET } from '../../common/stripe';
 import { Request, Response } from 'express';
-import { upsertOrder, markOrderExpired, markOrderRefunded } from '../orders/store';
+import { ShippingStatus, OrderStatus, createOrder, Address } from '../orders/store';
 
 const receiveUpdates = async (request: Request, response: Response) => {
   let event: Stripe.Event;
@@ -28,42 +28,43 @@ const receiveUpdates = async (request: Request, response: Response) => {
     logger.warn('No STRIPE_WEBHOOK-SECRET set - skipping signature erification (not safe for production)');
   }
 
-  switch (event.type) {
-    case 'checkout.session.completed': {
-      const session = event.data.object as Stripe.Checkout.Session;
-      logger.info(`checkout.session.completed - session ${session.id}`);
+  try {
+    switch (event.type) {
+      case 'checkout.session.completed': {
+        const session = event.data.object as Stripe.Checkout.Session;
+        logger.info(`checkout.session.completed - session ${session.id}`);
 
-      const order = upsertOrder(session.id, {
-        userId: (session.metadata?.userId as string) ?? 'google-oauth2|115099880114970704071',
-        customerEmail: session.customer_details?.email ?? null,
-        amountTotal: session.amount_total,
-        currency: session.currency,
-        status: 'paid',
-      });
-      logger.info(`Order created/updated: ${order.id}`);
-      break;
-    }
-    case 'checkout.session.expired': {
-      const session = event.data.object as Stripe.Checkout.Session;
-      logger.info(`checkout.session.expired — session ${session.id}`);
-      markOrderExpired(session.id);
-      break;
-    }
-    case 'charge.refunded': {
-      const charge = event.data.object as Stripe.Charge;
-      const paymentIntentId = typeof charge.payment_intent === 'string' ? charge.payment_intent : null;
-      logger.info(`charge.refunded — paymentIntent ${paymentIntentId}`);
+        const userId = session.metadata?.userId;
+        if (!userId) {
+          throw new Error(`Checkout session ${session.id} is missing userId`);
+        }
 
-      if (paymentIntentId) {
-        markOrderRefunded(paymentIntentId);
+        const rawAddress = session.metadata?.address;
+        if (!rawAddress) {
+          throw new Error(`Checkout session ${session.id} is missing address`);
+        }
+
+        const parsedAddress = JSON.parse(rawAddress) as Address;
+
+        const order = await createOrder({
+          userId,
+          checkoutSessionId: session.id,
+          status: OrderStatus.PAID,
+          address: parsedAddress,
+          shippingStatus: ShippingStatus.NOT_SHIPPED,
+        });
+        logger.info(`Order created/updated: ${order.id}`);
+        break;
       }
-      break;
+
+      default:
+        logger.info(`Unhandled event type: ${event.type}`);
     }
-
-    default:
-      logger.info(`Unhandled event type: ${event.type}`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unknow error';
+    logger.error(`webhook persistance failed : ${message}`);
+    return response.sendStatus(500);
   }
-
   response.sendStatus(200);
 };
 

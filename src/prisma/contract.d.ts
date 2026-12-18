@@ -17,7 +17,7 @@ import type {
   ValueObjectTypesFromStorage,
 } from '@prisma/orm-mongo/contract-types';
 
-export type StorageHash = StorageHashBase<'7d25022faa5500b59109a2b62d2850ed880b997c45d5c90a0731e53e1e122151'>;
+export type StorageHash = StorageHashBase<'919bcae1d408f07994dde54193ccbab461ef4b1e8b181d8f0461d7c2fbcbfb46'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash = ProfileHashBase<'67feb08173c52ded68d78fc12ab21d028c4bb9a0b90d162f518e67a8bad4c589'>;
 
@@ -38,8 +38,8 @@ type ValueObjectInputTypes = ValueObjectTypesFromStorage<
   FieldTypeOverrides,
   'input'
 >;
-export type AdressOutput = ValueObjectOutputTypes['__unbound__']['Adress'];
-export type AdressInput = ValueObjectInputTypes['__unbound__']['Adress'];
+export type AddressOutput = ValueObjectOutputTypes['__unbound__']['Address'];
+export type AddressInput = ValueObjectInputTypes['__unbound__']['Address'];
 type FieldTypeOverrides = {
   readonly __unbound__: {
     readonly models: {
@@ -127,7 +127,8 @@ export namespace Models {
     readonly [RelationKeys]?: 'product' | 'user';
   };
   export type unbound_Order = {
-    adress: FieldOutputTypes['__unbound__']['Order']['adress'];
+    address: FieldOutputTypes['__unbound__']['Order']['address'];
+    checkoutSessionId: FieldOutputTypes['__unbound__']['Order']['checkoutSessionId'];
     createdAt: FieldOutputTypes['__unbound__']['Order']['createdAt'];
     id: FieldOutputTypes['__unbound__']['Order']['id'];
     shippingStatus: FieldOutputTypes['__unbound__']['Order']['shippingStatus'];
@@ -176,14 +177,16 @@ export namespace Models {
   export type unbound_User = {
     auth0_id: FieldOutputTypes['__unbound__']['User']['auth0_id'];
     city: FieldOutputTypes['__unbound__']['User']['city'];
+    country: FieldOutputTypes['__unbound__']['User']['country'];
     createdAt: FieldOutputTypes['__unbound__']['User']['createdAt'];
-    district: FieldOutputTypes['__unbound__']['User']['district'];
     email: FieldOutputTypes['__unbound__']['User']['email'];
     firstName: FieldOutputTypes['__unbound__']['User']['firstName'];
     id: FieldOutputTypes['__unbound__']['User']['id'];
     lastName: FieldOutputTypes['__unbound__']['User']['lastName'];
+    line1: FieldOutputTypes['__unbound__']['User']['line1'];
     password: FieldOutputTypes['__unbound__']['User']['password'];
     phone: FieldOutputTypes['__unbound__']['User']['phone'];
+    postalCode: FieldOutputTypes['__unbound__']['User']['postalCode'];
     profilePictureUrl: FieldOutputTypes['__unbound__']['User']['profilePictureUrl'];
     role: FieldOutputTypes['__unbound__']['User']['role'];
     updatedAt: FieldOutputTypes['__unbound__']['User']['updatedAt'];
@@ -282,6 +285,14 @@ type ContractBase = Omit<
               };
             };
             readonly orders: {
+              readonly indexes: readonly [
+                {
+                  readonly keys: readonly [{ readonly direction: 1; readonly field: 'checkoutSessionId' }];
+                  readonly kind: 'mongo-index';
+                  readonly name: 'checkoutSessionId_1';
+                  readonly unique: true;
+                },
+              ];
               readonly kind: 'mongo-collection';
               readonly validator: {
                 readonly jsonSchema: {
@@ -289,7 +300,7 @@ type ContractBase = Omit<
                   readonly bsonType: 'object';
                   readonly properties: {
                     readonly _id: { readonly bsonType: 'objectId' };
-                    readonly adress: {
+                    readonly address: {
                       readonly additionalProperties: false;
                       readonly bsonType: 'object';
                       readonly properties: {
@@ -300,6 +311,7 @@ type ContractBase = Omit<
                       };
                       readonly required: readonly ['city', 'country', 'line1', 'postalCode'];
                     };
+                    readonly checkoutSessionId: { readonly bsonType: 'string' };
                     readonly createdAt: { readonly bsonType: 'date' };
                     readonly shippingStatus: {
                       readonly bsonType: 'string';
@@ -314,7 +326,8 @@ type ContractBase = Omit<
                   };
                   readonly required: readonly [
                     '_id',
-                    'adress',
+                    'address',
+                    'checkoutSessionId',
                     'createdAt',
                     'shippingStatus',
                     'status',
@@ -429,13 +442,15 @@ type ContractBase = Omit<
                     readonly _id: { readonly bsonType: 'objectId' };
                     readonly auth0_id: { readonly bsonType: 'string' };
                     readonly city: { readonly bsonType: readonly ['null', 'string'] };
+                    readonly country: { readonly bsonType: readonly ['null', 'string'] };
                     readonly createdAt: { readonly bsonType: 'date' };
-                    readonly district: { readonly bsonType: readonly ['null', 'string'] };
                     readonly email: { readonly bsonType: 'string' };
                     readonly firstName: { readonly bsonType: readonly ['null', 'string'] };
                     readonly lastName: { readonly bsonType: readonly ['null', 'string'] };
+                    readonly line1: { readonly bsonType: readonly ['null', 'string'] };
                     readonly password: { readonly bsonType: 'string' };
                     readonly phone: { readonly bsonType: readonly ['null', 'string'] };
+                    readonly postalCode: { readonly bsonType: readonly ['null', 'string'] };
                     readonly profilePictureUrl: { readonly bsonType: readonly ['null', 'string'] };
                     readonly role: {
                       readonly bsonType: 'string';
@@ -460,7 +475,7 @@ type ContractBase = Omit<
             };
           };
           readonly valueObject: {
-            readonly Adress: {
+            readonly Address: {
               readonly fields: {
                 readonly city: {
                   readonly nullable: false;
@@ -577,15 +592,19 @@ type ContractBase = Omit<
           };
           readonly Order: {
             readonly fields: {
-              readonly adress: {
+              readonly address: {
                 readonly nullable: false;
                 readonly type: {
                   readonly kind: 'valueObject';
                   readonly plane: 'storage';
                   readonly namespaceId: '__unbound__';
                   readonly entityKind: 'valueObject';
-                  readonly entityName: 'Adress';
+                  readonly entityName: 'Address';
                 };
+              };
+              readonly checkoutSessionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
               };
               readonly createdAt: {
                 readonly nullable: false;
@@ -640,7 +659,8 @@ type ContractBase = Omit<
             readonly storage: {
               readonly collection: 'orders';
               readonly fields: {
-                readonly adress: { readonly field: 'adress' };
+                readonly address: { readonly field: 'address' };
+                readonly checkoutSessionId: { readonly field: 'checkoutSessionId' };
                 readonly createdAt: { readonly field: 'createdAt' };
                 readonly id: { readonly field: '_id' };
                 readonly shippingStatus: { readonly field: 'shippingStatus' };
@@ -861,13 +881,13 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
               };
+              readonly country: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/date-string@1' };
-              };
-              readonly district: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
               };
               readonly email: {
                 readonly nullable: false;
@@ -885,11 +905,19 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
               };
+              readonly line1: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
+              };
               readonly password: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
               };
               readonly phone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
+              };
+              readonly postalCode: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'mongo/string@1' };
               };
@@ -946,14 +974,16 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly auth0_id: { readonly field: 'auth0_id' };
                 readonly city: { readonly field: 'city' };
+                readonly country: { readonly field: 'country' };
                 readonly createdAt: { readonly field: 'createdAt' };
-                readonly district: { readonly field: 'district' };
                 readonly email: { readonly field: 'email' };
                 readonly firstName: { readonly field: 'firstName' };
                 readonly id: { readonly field: '_id' };
                 readonly lastName: { readonly field: 'lastName' };
+                readonly line1: { readonly field: 'line1' };
                 readonly password: { readonly field: 'password' };
                 readonly phone: { readonly field: 'phone' };
+                readonly postalCode: { readonly field: 'postalCode' };
                 readonly profilePictureUrl: { readonly field: 'profilePictureUrl' };
                 readonly role: { readonly field: 'role' };
                 readonly updatedAt: { readonly field: 'updatedAt' };
